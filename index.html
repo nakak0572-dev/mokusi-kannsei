@@ -1,0 +1,259 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#145c3a">
+<title>顔セロ大戦争</title>
+<style>
+:root{--felt:#176b45;--felt2:#0d5033;--cream:#fff8e8;--ink:#17352a;--gold:#f5c75e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0,#238354,var(--felt2) 72%);color:var(--cream);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+button,input,select{font:inherit}
+button{border:0;border-radius:12px;padding:12px 18px;background:var(--gold);color:#34280d;font-weight:800;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#e4eee7;color:#17452f}
+button.danger{background:#f3d4cf;color:#702c22}
+header{text-align:center;padding:22px 12px 10px}
+h1{margin:0;font-size:clamp(1.8rem,6vw,3rem);letter-spacing:.06em;text-shadow:0 3px 0 #073b26}
+header p{margin:6px 0 0;color:#d5f0df}
+main{width:min(100% - 24px,900px);margin:0 auto 36px}
+.panel{background:rgba(4,39,25,.52);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:16px;margin:12px 0;box-shadow:0 12px 32px #00281744}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:130px}
+label{font-size:.9rem;color:#d9f0e2;font-weight:700}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #a6cbb4;background:#fff;color:#18382a}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}
+.player-card{background:#ffffff12;border:1px solid #ffffff30;border-radius:14px;padding:12px}
+.player-card h3{margin:0 0 8px;font-size:1rem}
+.photo-row{display:flex;gap:10px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:50%;background:#dce9df;object-fit:cover;border:3px solid #fff;flex:none}
+.photo-actions{display:flex;flex-direction:column;gap:6px;min-width:0}
+.photo-actions button{padding:8px 10px;font-size:.82rem}
+.hint{font-size:.82rem;color:#d1e8d8;line-height:1.45}
+#cameraBox{display:none;text-align:center}
+#cameraVideo{width:min(100%,420px);max-height:45vh;border-radius:14px;background:#071b12}
+#cameraBox .actions{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.game-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+#turnInfo{font-weight:900;font-size:1.1rem}
+.scoreboard{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.score{display:flex;align-items:center;gap:7px;background:#ffffff18;border:1px solid #ffffff30;border-radius:999px;padding:6px 10px;font-size:.85rem}
+.score img{width:27px;height:27px;object-fit:cover;border-radius:50%;border:2px solid white}
+.score.active{outline:3px solid var(--gold);background:#ffffff30}
+.board-wrap{width:100%;max-width:650px;margin:14px auto}
+#board{display:grid;grid-template-columns:repeat(8,1fr);gap:3px;padding:5px;background:#583b25;border:4px solid #d4ad70;border-radius:10px;aspect-ratio:1/1;box-shadow:0 12px 28px #001d12aa}
+.cell{min-width:0;min-height:0;aspect-ratio:1;background:#24784e;border:1px solid #72aa75;border-radius:2px;padding:0;display:grid;place-items:center;position:relative;cursor:pointer}
+.cell:focus-visible{outline:3px solid white;z-index:2}
+.cell.legal:after{content:"";width:18%;height:18%;border-radius:50%;background:#f8f4cfaa;box-shadow:0 0 0 2px #173d2b55}
+.cell img{width:88%;height:88%;object-fit:cover;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 4px #001b10aa;pointer-events:none}
+.cell .piece-fallback{width:88%;height:88%;border-radius:50%;display:grid;place-items:center;font-size:clamp(12px,3vw,25px);font-weight:900;color:#fff;border:2px solid #fff}
+.status{text-align:center;min-height:1.6em;color:#fff1bd;font-weight:700}
+.game-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.hidden{display:none!important}
+footer{text-align:center;color:#c5e2d0;font-size:.78rem;padding:0 12px 24px}
+@media(max-width:480px){main{width:calc(100% - 14px)}.panel{padding:12px}.board-wrap{margin:10px auto}#board{gap:2px;padding:3px;border-width:3px}.cell img{border-width:1px}.controls button{width:100%}}
+</style>
+</head>
+<body>
+<header><h1>顔セロ大戦争</h1><p>みんなの顔が、盤上で大激突！</p></header>
+<main>
+<section id="setup" class="panel">
+ <div class="controls">
+  <div class="field"><label for="playerCount">プレイ人数</label><select id="playerCount"><option value="2">2人対戦</option><option value="3">3人対戦</option><option value="4">4人対戦</option></select></div>
+  <div class="field"><label for="firstPlayer">先攻プレイヤー</label><select id="firstPlayer"><option value="0">プレイヤー1</option><option value="1">プレイヤー2</option><option value="2">プレイヤー3</option><option value="3">プレイヤー4</option></select></div>
+ </div>
+ <div id="players" class="players"></div>
+ <p class="hint">各プレイヤーの名前を入力し、顔写真を撮影または選択してください。全員の準備ができたらゲーム開始！写真はこの端末内だけで使われ、外部サーバーには送信されません。</p>
+ <div class="game-actions"><button id="startBtn">写真をセットしてゲーム開始</button></div>
+</section>
+<section id="cameraBox" class="panel">
+ <h2 id="cameraTitle">顔写真を撮影</h2><video id="cameraVideo" autoplay playsinline></video>
+ <div class="actions"><button id="snapBtn">撮影する</button><button id="closeCamera" class="secondary">キャンセル</button></div>
+ <p class="hint">カメラが使えない場合は、プレイヤー欄の「写真を選ぶ」を使ってください。</p>
+</section>
+<section id="game" class="panel hidden">
+ <div class="game-head"><div id="turnInfo">プレイヤー1の番</div><button id="newGame" class="secondary">設定に戻る</button></div>
+ <div id="scores" class="scoreboard"></div>
+ <div class="board-wrap"><div id="board" role="grid" aria-label="8行8列のオセロ盤"></div></div>
+ <div id="status" class="status" aria-live="polite"></div>
+ <div class="game-actions"><button id="restartBtn" class="danger">この対戦を最初から</button></div>
+</section>
+</main>
+<footer>8×8・2〜4人対応｜AIなし・外部APIなし｜写真は端末内で処理</footer>
+<input id="photoInput" type="file" accept="image/*" capture="user" class="hidden">
+<canvas id="photoCanvas" class="hidden"></canvas>
+<script>
+(() => {
+'use strict';
+const COLORS=['#252525','#f2f2f2','#d64b3f','#2867b2'];
+const N=8, dirs=[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+const $=id=>document.getElementById(id);
+let players=[], board=[], current=0, skipped=0, gameOver=false, stream=null, cameraTarget=0, pendingPhoto=null;
+
+function countPlayers(){return Number($('playerCount').value)}
+function makePlayers(){
+ const n=countPlayers(), old=players;
+ players=Array.from({length:n},(_,i)=>({name:old[i]?.name||`プレイヤー${i+1}`,photo:old[i]?.photo||null,color:COLORS[i]}));
+ $('firstPlayer').querySelectorAll('option').forEach((o,i)=>o.hidden=i>=n);
+ if(Number($('firstPlayer').value)>=n)$('firstPlayer').value='0';
+ renderPlayerForms();
+}
+function renderPlayerForms(){
+ $('players').innerHTML='';
+ players.forEach((p,i)=>{
+  const card=document.createElement('div');card.className='player-card';
+  card.innerHTML=`<h3 style="color:${p.color}">● プレイヤー${i+1}</h3>
+   <div class="field"><label for="name${i}">名前</label><input id="name${i}" maxlength="12" value=""></div>
+   <div class="photo-row" style="margin-top:9px"><img class="avatar" id="avatar${i}" alt="プレイヤー${i+1}の写真"><div class="photo-actions"><button type="button" id="camera${i}">カメラで撮影</button><button type="button" class="secondary" id="choose${i}">写真を選ぶ</button></div></div>`;
+  $('players').append(card);
+  $('name'+i).value=p.name;
+  $('avatar'+i).src=p.photo||defaultAvatar(i);
+  $('name'+i).addEventListener('input',e=>p.name=e.target.value.trim()||`プレイヤー${i+1}`);
+  $('camera'+i).addEventListener('click',()=>openCamera(i));
+  $('choose'+i).addEventListener('click',()=>{cameraTarget=i;$('photoInput').click()});
+ });
+}
+function defaultAvatar(i){
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="60" fill="${COLORS[i]}"/><circle cx="60" cy="43" r="22" fill="#fff"/><path d="M20 112c2-28 18-42 40-42s38 14 40 42" fill="#fff"/></svg>`;
+ return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+$('playerCount').addEventListener('change',makePlayers);
+$('photoInput').addEventListener('change',e=>{
+ const file=e.target.files[0];if(!file)return;
+ const reader=new FileReader();reader.onload=()=>cropPhoto(reader.result,cameraTarget);reader.readAsDataURL(file);e.target.value='';
+});
+function cropPhoto(src,index){
+ const img=new Image();img.onload=()=>{
+  const c=$('photoCanvas'),ctx=c.getContext('2d'),s=Math.min(img.width,img.height),x=(img.width-s)/2,y=(img.height-s)/2;
+  c.width=300;c.height=300;ctx.drawImage(img,x,y,s,s,0,0,300,300);
+  players[index].photo=c.toDataURL('image/jpeg',.86);$('avatar'+index).src=players[index].photo;
+ };img.src=src;
+}
+async function openCamera(index){
+ cameraTarget=index;$('cameraTitle').textContent=`${players[index].name}の顔写真を撮影`;
+ $('cameraBox').style.display='block';$('setup').classList.add('hidden');
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+  $('cameraVideo').srcObject=stream;
+ }catch(err){
+  alert('カメラを起動できませんでした。HTTPSで開くか、「写真を選ぶ」を利用してください。');
+  closeCamera();$('photoInput').click();
+ }
+}
+function closeCamera(){
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+ $('cameraVideo').srcObject=null;$('cameraBox').style.display='none';$('setup').classList.remove('hidden');
+}
+$('closeCamera').addEventListener('click',closeCamera);
+$('snapBtn').addEventListener('click',()=>{
+ const v=$('cameraVideo');if(!v.videoWidth)return;
+ const c=$('photoCanvas'),ctx=c.getContext('2d'),s=Math.min(v.videoWidth,v.videoHeight),x=(v.videoWidth-s)/2,y=(v.videoHeight-s)/2;
+ c.width=300;c.height=300;ctx.translate(300,0);ctx.scale(-1,1);ctx.drawImage(v,x,y,s,s,0,0,300,300);ctx.setTransform(1,0,0,1,0,0);
+ players[cameraTarget].photo=c.toDataURL('image/jpeg',.86);$('avatar'+cameraTarget).src=players[cameraTarget].photo;closeCamera();
+});
+
+function initialBoard(n){
+ const b=Array.from({length:N},()=>Array(N).fill(-1));
+ if(n===2){b[3][3]=1;b[3][4]=0;b[4][3]=0;b[4][4]=1;}
+ if(n===3){
+  const p=[[0,1,2],[1,2,0],[2,0,1]];
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++)b[y+2][x+2]=p[y][x];
+ }
+ if(n===4){
+  const p=[[0,1,2,3],[1,0,3,2],[2,3,0,1],[3,2,1,0]];
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++)b[y+2][x+2]=p[y][x];
+ }
+ return b;
+}
+function flipsAt(x,y,player){
+ if(board[y][x]!==-1)return [];
+ const all=[];
+ for(const [dx,dy] of dirs){
+  let cx=x+dx,cy=y+dy,line=[];
+  while(cx>=0&&cx<N&&cy>=0&&cy<N&&board[cy][cx]!==-1&&board[cy][cx]!==player){
+   line.push([cx,cy]);cx+=dx;cy+=dy;
+  }
+  if(line.length&&cx>=0&&cx<N&&cy>=0&&cy<N&&board[cy][cx]===player)all.push(...line);
+ }
+ return all;
+}
+function legalMoves(player){const out=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(flipsAt(x,y,player).length)out.push([x,y]);return out}
+function renderBoard(){
+ const el=$('board');el.innerHTML='';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const cell=document.createElement('button');cell.type='button';cell.className='cell';cell.setAttribute('role','gridcell');
+  const owner=board[y][x], flips=owner===-1?flipsAt(x,y,current):[];
+  if(owner!==-1){
+   if(players[owner].photo){const img=document.createElement('img');img.src=players[owner].photo;img.alt=players[owner].name;cell.append(img)}
+   else{const d=document.createElement('span');d.className='piece-fallback';d.style.background=players[owner].color;d.textContent=players[owner].name.slice(0,1);cell.append(d)}
+  }else if(flips.length&&!gameOver)cell.classList.add('legal');
+  cell.setAttribute('aria-label',`${y+1}行${x+1}列 ${owner<0?'空き':players[owner].name}`);
+  cell.addEventListener('click',()=>play(x,y));el.append(cell);
+ }
+ renderScores();
+}
+function renderScores(){
+ $('scores').innerHTML=players.map((p,i)=>{
+  const n=board.flat().filter(v=>v===i).length;
+  return `<div class="score ${i===current&&!gameOver?'active':''}"><img src="${p.photo||defaultAvatar(i)}" alt=""><b>${escapeHtml(p.name)}</b> ${n}枚</div>`;
+ }).join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function play(x,y){
+ if(gameOver)return;
+ const flips=flipsAt(x,y,current);if(!flips.length)return;
+ board[y][x]=current;flips.forEach(([fx,fy])=>board[fy][fx]=current);
+ skipped=0;advanceTurn();
+}
+function advanceTurn(){
+ const previous=current;let next=(current+1)%players.length,tries=0;
+ while(tries<players.length&&!legalMoves(next).length){next=(next+1)%players.length;tries++}
+ if(tries===players.length){finishGame();return}
+ current=next;
+ $('status').textContent=next!==((previous+1)%players.length)?`${players[(previous+1)%players.length].name}は置ける場所がないためパスしました。`:'';
+ updateTurn();renderBoard();
+}
+function updateTurn(){
+ $('turnInfo').textContent=gameOver?'対戦終了':`▶ ${players[current].name} の番`;
+}
+function finishGame(){
+ gameOver=true;renderBoard();updateTurn();
+ const counts=players.map((p,i)=>({name:p.name,count:board.flat().filter(v=>v===i).length}));
+ const max=Math.max(...counts.map(v=>v.count)),winners=counts.filter(v=>v.count===max).map(v=>v.name);
+ $('status').textContent=`ゲーム終了！ ${winners.join('・')} の勝ち${winners.length>1?'（引き分け）':''}！`;
+}
+function startGame(){
+ for(let i=0;i<players.length;i++){const v=$('name'+i).value.trim();players[i].name=v||`プレイヤー${i+1}`}
+ const missing=players.findIndex(p=>!p.photo);
+ if(missing!==-1){alert(`${players[missing].name}の写真を撮影するか、写真を選んでください。`);return}
+ board=initialBoard(players.length);current=Number($('firstPlayer').value);gameOver=false;skipped=0;
+ $('setup').classList.add('hidden');$('game').classList.remove('hidden');$('status').textContent='';
+ const initialMoves=players.map((_,i)=>legalMoves(i).length);
+ if(initialMoves.some(v=>v===0)){alert('初期配置エラー：全員の初手がある配置を作れませんでした。');return}
+ while(!legalMoves(current).length)current=(current+1)%players.length;
+ updateTurn();renderBoard();
+}
+$('startBtn').addEventListener('click',startGame);
+$('newGame').addEventListener('click',()=>{
+ $('game').classList.add('hidden');$('setup').classList.remove('hidden');gameOver=true;
+});
+function restartGame(){
+ // 確認ダイアログを挟まず、必ず初期盤面へ戻す
+ if(!players.length)return;
+ board=initialBoard(players.length);
+ current=Number($('firstPlayer').value);
+ gameOver=false;
+ skipped=0;
+ $('status').textContent='対戦を最初からやり直しました。';
+ $('restartBtn').disabled=false;
+ while(!legalMoves(current).length)current=(current+1)%players.length;
+ updateTurn();
+ renderBoard();
+}
+$('restartBtn').addEventListener('click',restartGame);
+makePlayers();
+})();
+</script>
+</body>
+</html>
